@@ -38,23 +38,23 @@ jobs:
 
       # Pro flavor is a non-freemium build: premium features are unlocked by default.
       # Do not pass JOEY_FREEMIUM=true; that flag enables the Free edition's purchase gates.
-      # The repository's Gradle release configuration requires a signing key.
-      # Generate a temporary CI-only key so no private signing material is committed.
+      # Generate a temporary CI-only PKCS12 key. PKCS12 requires the key and store
+      # passwords to match, so deliberately use one random password for both.
       - name: Create temporary Android release signing key
         shell: bash
         run: |
           STORE_PASSWORD="$(openssl rand -hex 24)"
-          KEY_PASSWORD="$(openssl rand -hex 24)"
           keytool -genkeypair -v \
             -keystore android/app/ci-upload-key.jks \
+            -storetype PKCS12 \
             -storepass "$STORE_PASSWORD" \
-            -keypass "$KEY_PASSWORD" \
+            -keypass "$STORE_PASSWORD" \
             -alias ci-upload \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=CI Build, OU=CI, O=Joey, L=Unknown, ST=Unknown, C=US"
           {
             echo "storePassword=$STORE_PASSWORD"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyPassword=$STORE_PASSWORD"
             echo "keyAlias=ci-upload"
             echo "storeFile=ci-upload-key.jks"
           } > android/key.properties
