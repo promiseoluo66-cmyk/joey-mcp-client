@@ -1,0 +1,72 @@
+name: Build Android APKs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      # The repository's Gradle release configuration requires a signing key.
+      # Generate a temporary CI-only key so no private signing material is committed.
+      - name: Create temporary Android release signing key
+        shell: bash
+        run: |
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          KEY_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -v \
+            -keystore android/app/ci-upload-key.jks \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias ci-upload \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=CI Build, OU=CI, O=Joey, L=Unknown, ST=Unknown, C=US"
+          {
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=ci-upload"
+            echo "storeFile=app/ci-upload-key.jks"
+          } > android/key.properties
+
+      - name: Build Joey Pro APK
+        run: flutter build apk --release --flavor pro
+
+      - name: Build Joey Free APK
+        run: flutter build apk --release --flavor free
+
+      - name: Upload Android APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Joey-Android-APKs
+          path: |
+            build/app/outputs/flutter-apk/app-pro-release.apk
+            build/app/outputs/flutter-apk/app-free-release.apk
+          if-no-files-found: error
+          retention-days: 14
