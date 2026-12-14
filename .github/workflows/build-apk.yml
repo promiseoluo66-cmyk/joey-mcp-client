@@ -56,7 +56,7 @@ jobs:
             echo "storePassword=$STORE_PASSWORD"
             echo "keyPassword=$KEY_PASSWORD"
             echo "keyAlias=ci-upload"
-            echo "storeFile=app/ci-upload-key.jks"
+            echo "storeFile=ci-upload-key.jks"
           } > android/key.properties
 
       - name: Build Joey Pro APK (no in-app purchase gating)
