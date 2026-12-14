@@ -1,4 +1,4 @@
-name: Build Android APKs
+name: Build Joey Pro Android APK
 
 on:
   workflow_dispatch:
@@ -34,6 +34,8 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
+      # Pro flavor is a non-freemium build: premium features are unlocked by default.
+      # Do not pass JOEY_FREEMIUM=true; that flag enables the Free edition's purchase gates.
       # The repository's Gradle release configuration requires a signing key.
       # Generate a temporary CI-only key so no private signing material is committed.
       - name: Create temporary Android release signing key
@@ -55,18 +57,13 @@ jobs:
             echo "storeFile=app/ci-upload-key.jks"
           } > android/key.properties
 
-      - name: Build Joey Pro APK
+      - name: Build Joey Pro APK (no in-app purchase gating)
         run: flutter build apk --release --flavor pro
 
-      - name: Build Joey Free APK
-        run: flutter build apk --release --flavor free
-
-      - name: Upload Android APKs
+      - name: Upload Joey Pro APK
         uses: actions/upload-artifact@v4
         with:
-          name: Joey-Android-APKs
-          path: |
-            build/app/outputs/flutter-apk/app-pro-release.apk
-            build/app/outputs/flutter-apk/app-free-release.apk
+          name: Joey-Pro-Android-APK
+          path: build/app/outputs/flutter-apk/app-pro-release.apk
           if-no-files-found: error
           retention-days: 14
